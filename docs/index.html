@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>爆款雷达 · 只读演示版</title>
+<title>阿祖爆款雷达 · 公开结构预览</title>
 <style>
 
 :root{--bg:#f4f2ec;--card:#fffdf8;--ink:#211d18;--muted:#6f665b;--faint:#a39a8e;--line:#e3ddd2;--accent:#b8432a;--accent-bg:#f7e3dc;--warm:#9a6a1f;--warm-bg:#f6ecd6;--ok:#3d6b3a;--ok-bg:#e3efdc;color-scheme:light}
@@ -190,7 +190,7 @@ html[data-radar-static] .badge{max-width:100%;white-space:normal;overflow-wrap:a
 @media(max-width:899px){.app{height:auto;min-height:100vh;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}nav{flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px;border-right:0;border-bottom:1px solid var(--line);padding:12px 16px}.brand{padding:0 14px 0 0}.status{display:none}nav a{padding:8px 10px}main{overflow:visible}header.bar{padding:24px 20px 18px;flex-wrap:wrap;gap:14px}.keyword-bar{padding:0 20px 18px;flex-wrap:wrap;gap:8px}.chips{padding-inline:20px}.split{grid-template-columns:minmax(0,1fr);flex:none}.list{max-height:360px;padding:16px 20px}.item{grid-template-columns:72px minmax(0,1fr)}.detail{overflow:visible;border-left:0;border-top:1px solid var(--line);padding:24px 20px 40px}.settings,.hot-content{overflow:visible;padding-inline:20px}.hot-notice{padding-inline:20px}.search-control{width:100%;max-width:100%}.grid2{gap:16px}.hotrow{grid-template-columns:28px minmax(0,1fr) 80px;gap:8px 12px}.hot-word{grid-column:2;grid-row:1}.hot-track{grid-column:2;grid-row:2}.hot-flags{grid-column:2;grid-row:3}.hot-value{grid-column:3;grid-row:1/4}.hotrow .n{grid-column:1;grid-row:1}.hotrow.head{display:none}}
 </style>
 </head>
-<body>
+<body><div style="padding:12px 28px;background:#eef4ed;border-bottom:1px solid #d2ddd1;font-size:13px">公开结构预览：作品、热榜、选题与分析均为空。私人素材和采集结果没有打包在页面中。</div>
 <aside class="demo-banner" id="demoBanner" aria-label="演示版说明" hidden></aside>
 <div class="app">
   <nav aria-label="主导航">
@@ -206,7 +206,7 @@ html[data-radar-static] .badge{max-width:100%;white-space:normal;overflow-wrap:a
 </div>
 <script>
 window.RADAR_STATIC=true;
-window.RADAR_DATA_VERSION="f5558b5967b2b54b";
+window.RADAR_DATA_VERSION="empty-public-20261111";
 const STATIC=window.RADAR_STATIC===true;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -222,14 +222,14 @@ function platformHTML(hot=false){return `<div class="chips" id="platformFilters"
 function bindPlatforms(){const box=$('#platformFilters');if(!box)return;box.querySelectorAll('button').forEach(b=>b.onclick=async()=>{platformFilter[view]=b.dataset.platform;current=null;if(view==='hot')await renderHot();else {box.querySelectorAll('button').forEach(button=>{const on=button.dataset.platform===platformFilter[view];button.classList.toggle('on',on);button.setAttribute('aria-pressed',String(on))});if(view==='today')updateTodayMeta();if(view==='library')await updateTags();await loadList()}})}
 let snapshotPromise=null;
 async function staticData(){
-  if(!snapshotPromise)snapshotPromise=(async()=>{const r=await fetch('./data.json?v='+encodeURIComponent(window.RADAR_DATA_VERSION||'latest'),{cache:'no-store'});if(!r.ok)throw new Error('无法读取演示快照，请刷新页面重试');const j=await r.json();if(!j.snapshot_date||!Array.isArray(j.videos)||!Array.isArray(j.hot)||!Array.isArray(j.keywords)||!Array.isArray(j.tracks))throw new Error('演示快照格式不正确，请重新导出');return j})().catch(e=>{snapshotPromise=null;throw e});
+  if(!snapshotPromise)snapshotPromise=(async()=>{const r=await fetch('./data.json?v='+encodeURIComponent(window.RADAR_DATA_VERSION||'latest'),{cache:'no-store'});if(!r.ok)throw new Error('无法读取演示快照，请刷新页面重试');const j=await r.json();if((!j.snapshot_date&&!j.public_preview)||!Array.isArray(j.videos)||!Array.isArray(j.hot)||!Array.isArray(j.keywords)||!Array.isArray(j.tracks))throw new Error('演示快照格式不正确，请重新导出');return j})().catch(e=>{snapshotPromise=null;throw e});
   return snapshotPromise;
 }
 async function staticAPI(path,body){
   if(body!==undefined)throw new Error('演示版只能查看，完整工具请在自己的 Mac 上运行');
   const [route,query='']=path.split('?'),q=new URLSearchParams(query),d=await staticData();
   const videos=d.videos.filter(v=>v.status==='done'||(v.status==='imported'&&v.saved)),saved=videos.filter(v=>v.saved),platform=q.get('platform')||'',matchesPlatform=v=>!platform||platformOf(v)===platform;
-  if(route==='/api/state')return {today:d.snapshot_date,day:d.snapshot_date,days:[d.snapshot_date],settings:{field:d.field},keywords:d.keywords,today_keywords:d.keywords,saved:saved.length,today_count:videos.filter(v=>v.day===d.snapshot_date).length,job:{name:null,result:''}};
+  if(route==='/api/state')return {today:d.snapshot_date||new Date().toLocaleDateString('sv-SE'),day:d.snapshot_date||new Date().toLocaleDateString('sv-SE'),days:d.snapshot_date?[d.snapshot_date]:[],settings:{field:d.field},keywords:d.keywords,today_keywords:d.keywords,saved:saved.length,today_count:videos.filter(v=>v.day===d.snapshot_date).length,job:{name:null,result:''}};
   if(route==='/api/videos'){
     let rows=q.get('view')==='library'?saved:videos.filter(v=>v.day===d.snapshot_date);
     const needle=(q.get('q')||'').trim().toLocaleLowerCase(),tag=q.get('tag');
@@ -270,7 +270,7 @@ async function loadState(){
   const version=++stateVersion,j=await api('/api/state'+(!followToday&&day?'?day='+encodeURIComponent(day):''));if(version!==stateVersion)return;S=j;day=S.day;
   $('#nSaved').textContent=S.saved||'';
   $('#nToday').textContent=S.today_count||'';
-  if(STATIC){const banner=$('#demoBanner');banner.hidden=false;banner.innerHTML=`演示版 · 数据是 ${esc(S.day)} 的真实快照，只能查看。完整工具需要在自己的 Mac 上运行，见 <a href="https://github.com/zup2885-cell/baokuan-radar" target="_blank" rel="noopener noreferrer">GitHub 说明</a>。`;$('#status').textContent=S.day+' · 只读快照 · 账号领域：'+S.settings.field;return}
+  if(STATIC){const banner=$('#demoBanner');banner.hidden=false;banner.innerHTML=`空白结构预览 · 不含作品快照或私人素材。完整工具需要在自己的 Mac 上运行，见 <a href="https://github.com/zup2885-cell/baokuan-radar" target="_blank" rel="noopener noreferrer">GitHub 说明</a>。`;$('#status').textContent='公开结构预览 · 0 条内容';return}
   const a=S.account,[cls,label]=accountLabel(a);
   const last=S.logs[0];
   const auto=S.settings.auto?'自动已开启':'自动已关闭';

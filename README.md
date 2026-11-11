@@ -297,3 +297,7 @@ python3 -m py_compile radar.py server.py dy_worker.py transcribe.py tests/test_r
 本次测试结果、隔离 HTTP 检查结果、电脑端复验步骤和浏览器连接限制见 [`tests/验收说明.md`](tests/验收说明.md)。电脑端视觉验收尚未完成，未取得实际页面截图。
 
 安装脚本只做静态检查，未执行安装、卸载或 `launchctl`。真实抖音接口、扫码、验证、视频地址、语音识别准确率、Codex 账号额度、系统通知、launchd 权限以及电脑端浏览器的实际呈现仍需在获得联网实测授权后验收。修改 WorkingDirectory 只能解决工作目录问题，不能保证系统对桌面代码文件的访问权限。
+
+## 公开内容边界
+
+GitHub Pages 仅提供空白结构预览。`docs/data.json` 不包含作品、热榜、赛道选择或分析记录。本人采集数据保存在本地，公开站点不连接本人服务。
