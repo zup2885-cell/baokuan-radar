@@ -1,0 +1,15 @@
+{
+  "type":"object","additionalProperties":false,"required":["vehicle_context","topics"],
+  "properties":{
+    "vehicle_context":{"type":"string","maxLength":500},
+    "topics":{"type":"array","maxItems":5,"items":{
+      "type":"object","additionalProperties":false,"required":["question","comment_ids","shoot","opening"],
+      "properties":{
+        "question":{"type":"string","minLength":4,"maxLength":120},
+        "comment_ids":{"type":"array","minItems":1,"maxItems":200,"items":{"type":"string","minLength":5,"maxLength":30}},
+        "shoot":{"type":"string","minLength":4,"maxLength":500},
+        "opening":{"type":"string","minLength":4,"maxLength":250}
+      }
+    }}
+  }
+}

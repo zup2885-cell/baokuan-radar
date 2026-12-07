@@ -1,0 +1,73 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["videos", "common", "differences", "gaps"],
+  "properties": {
+    "videos": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["video_index", "hook", "structure", "claims", "asks", "objections"],
+        "properties": {
+          "video_index": {"type": "integer", "minimum": 1},
+          "hook": {"type": "string", "minLength": 1, "maxLength": 220},
+          "structure": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 7,
+            "items": {"type": "string", "minLength": 1, "maxLength": 180}
+          },
+          "claims": {
+            "type": "array",
+            "minItems": 0,
+            "maxItems": 5,
+            "items": {"type": "string", "minLength": 1, "maxLength": 160}
+          },
+          "asks": {
+            "type": "array",
+            "minItems": 0,
+            "maxItems": 5,
+            "items": {"type": "string", "minLength": 1, "maxLength": 160}
+          },
+          "objections": {
+            "type": "array",
+            "minItems": 0,
+            "maxItems": 4,
+            "items": {"type": "string", "minLength": 1, "maxLength": 160}
+          }
+        }
+      }
+    },
+    "common": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 5,
+      "items": {"type": "string", "minLength": 1, "maxLength": 180}
+    },
+    "differences": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 5,
+      "items": {"type": "string", "minLength": 1, "maxLength": 180}
+    },
+    "gaps": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title", "opening", "angle", "why"],
+        "properties": {
+          "title": {"type": "string", "minLength": 1, "maxLength": 100},
+          "opening": {"type": "string", "minLength": 1, "maxLength": 220},
+          "angle": {"type": "string", "minLength": 1, "maxLength": 240},
+          "why": {"type": "string", "minLength": 1, "maxLength": 220}
+        }
+      }
+    }
+  }
+}

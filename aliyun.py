@@ -11,7 +11,6 @@ from chinese import simplified
 
 ENDPOINT='https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions'
 ASR_MODEL='qwen3-asr-flash'
-FFMPEG=Path.home()/'.local/bin/ffmpeg'
 # 180 秒、16 kHz、单声道 PCM WAV 约 5.8 MB，Base64 后约 7.7 MB。
 SEGMENT_SECONDS=180
 MAX_AUDIO_BYTES=10_000_000
@@ -57,10 +56,13 @@ def recognize(path,language='zh',key=None):
     """本地媒体 → WAV 分段 → Base64 同步识别；整条成功才返回文字。"""
     key=api_key() if key is None else key
     if not key:raise AliyunError('未配置阿里云百炼')
+    from radar import find_ffmpeg
+    ffmpeg = find_ffmpeg()
+    if not ffmpeg:raise AliyunError('未找到 ffmpeg')
     try:
         with tempfile.TemporaryDirectory(prefix='aliyun-',dir=Path(path).parent) as directory:
             folder=Path(directory)
-            result=subprocess.run([str(FFMPEG),'-nostdin','-hide_banner','-loglevel','error','-i',str(path),
+            result=subprocess.run([ffmpeg,'-nostdin','-hide_banner','-loglevel','error','-i',str(path),
                 '-map','0:a:0','-vn','-ac','1','-ar','16000','-c:a','pcm_s16le','-f','segment',
                 '-segment_time',str(SEGMENT_SECONDS),'-reset_timestamps','1',str(folder/'part-%06d.wav')],
                 capture_output=True,timeout=900,stdin=subprocess.DEVNULL)

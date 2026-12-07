@@ -1,4 +1,4 @@
-"""爆款雷达：抓热榜 → 筛选模型挑关键词 → 小号搜索 → 挑小号爆款 → 转文字 → 分析模型拆文案 → 收藏库。
+"""热点雷达：抓热榜 → 筛选模型挑关键词 → 小号搜索 → 挑小号爆款 → 转文字 → 分析模型拆文案 → 收藏库。
 
 用法：python3 radar.py tick | hot | status | import-saved
 每次 tick 每个平台最多搜索一个关键词、合计处理几条视频，由 launchd 每 30 分钟调用一次，节奏慢一点以免触发风控。
@@ -12,6 +12,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import sqlite3
 import subprocess
 import sys
@@ -65,14 +66,25 @@ DEFAULTS={
     'auto':True,
 }
 MESSAGES={
-    'NEED_LOGIN':'小号需要扫码登录。打开爆款雷达，在「设置」里点「扫码登录小号」。',
-    'PLATFORM_BLOCKED':'抖音弹出了验证，搜索已暂停。打开爆款雷达，在「设置」里点「打开验证窗口」，本人完成验证。',
+    'NEED_LOGIN':'小号需要扫码登录。打开热点雷达，在「设置」里点「扫码登录小号」。',
+    'PLATFORM_BLOCKED':'抖音弹出了验证，搜索已暂停。打开热点雷达，在「设置」里点「打开验证窗口」，本人完成验证。',
     'RATE_LIMITED':'抖音暂时限流，搜索暂停 24 小时。',
     'TIMEOUT':'抖音搜索超时，下一轮会再试。',
     'UPSTREAM_BROKEN':'抖音页面读取失败，可能是网页改版，下一轮会再试。',
-    'NEED_SETUP':'找不到抖音创作台的 dy-cli Python 环境，请检查原环境是否仍在。',
+    'NEED_SETUP':'抖音读取环境缺少 Python 或可用浏览器，请检查原运行环境和 Google Chrome 是否仍在。',
 }
 PUBLIC_PAUSE_CODES=('RATE_LIMITED','PLATFORM_BLOCKED')
+
+
+def find_ffmpeg():
+    found = shutil.which('ffmpeg')
+    if found:
+        return found
+    for path in (Path.home()/'.local/bin/ffmpeg', Path('/opt/homebrew/bin/ffmpeg'),
+                 Path('/usr/local/bin/ffmpeg'), Path('/usr/bin/ffmpeg')):
+        if path.is_file() and os.access(path, os.X_OK):
+            return str(path)
+    return None
 
 
 def now():return datetime.now(CST)
@@ -143,6 +155,33 @@ def connect():
         db.commit()
     except Exception:
         db.rollback();db.close();raise
+    import workbench
+    workbench.init_schema(db)
+    import monitor
+    monitor.init_schema(db)
+    import evidence
+    evidence.init_schema(db)
+    import focus
+    focus.init_schema(db)
+    import author_baselines
+    author_baselines.init_schema(db)
+    import weekly
+    weekly.init_schema(db)
+    import storyboard_bridge
+    storyboard_bridge.init_schema(db)
+    import collection
+    collection.init_schema(db)
+    import latest
+    import car_comments
+    import creator_feed
+    import track_hot
+    latest.init_schema(db)
+    car_comments.init_schema(db)
+    creator_feed.init_schema(db)
+    track_hot.init_schema(db)
+    import video_breakdown, video_tools
+    video_breakdown.init_schema(db)
+    video_tools.init_schema(db)
     return db
 
 
@@ -164,7 +203,7 @@ def log(db,message,level='info'):
 
 
 def notify(message):
-    script='display notification '+json.dumps(message,ensure_ascii=False)+' with title "爆款雷达"'
+    script='display notification '+json.dumps(message,ensure_ascii=False)+' with title "热点雷达"'
     try:subprocess.run(['osascript','-e',script],capture_output=True,timeout=10)
     except (OSError,subprocess.TimeoutExpired):pass  # 通知失败不应中断采集和拆解
 
@@ -247,8 +286,27 @@ def hot_tracks():
     return tracks
 
 
+def active_hot_field(db):
+    """优先读取当前账号已确认的赛道定位，避免热榜分类继续沿用旧设置。"""
+    pid = setting(db, 'studio_current_profile') or 'legacy'
+    setup = setting(db, f'recommendation_setup:{pid}')
+    if isinstance(setup, dict):
+        profile_doc = setup.get('profile')
+        if isinstance(profile_doc, dict) and isinstance(profile_doc.get('field'), str) and profile_doc['field'].strip():
+            return profile_doc['field'].strip()
+    try:
+        row = db.execute('select document from research_profiles where id=?', (pid,)).fetchone()
+        if row:
+            doc = json.loads(row[0])
+            if isinstance(doc, dict) and isinstance(doc.get('field'), str) and doc['field'].strip():
+                return doc['field'].strip()
+    except (sqlite3.Error, ValueError, TypeError):
+        pass
+    return setting(db, 'field')
+
+
 def hot_context(db):
-    field=setting(db,'field');tracks=hot_tracks()
+    field=active_hot_field(db);tracks=hot_tracks()
     key=hashlib.sha256(json.dumps([field,tracks],ensure_ascii=False).encode()).hexdigest()
     return field,tracks,key
 
@@ -331,8 +389,11 @@ def validate_result(doc,schema):
         if 'enum' in spec and value not in spec['enum']:raise ValueError('模型返回了无效选项')
         if 'const' in spec and value!=spec['const']:raise ValueError('模型返回了无效固定值')
         if kind=='integer' and value<spec.get('minimum',value):raise ValueError('模型返回的数字太小')
-        if kind=='string' and (len(value)<spec.get('minLength',0) or (spec.get('minLength',0)>0 and not value.strip())):
-            raise ValueError('模型返回了空白内容')
+        if kind=='string':
+            if len(value)<spec.get('minLength',0) or (spec.get('minLength',0)>0 and not value.strip()):
+                raise ValueError('模型返回了空白内容')
+            if len(value)>spec.get('maxLength',len(value)):
+                raise ValueError('模型返回的内容超过长度限制')
         if kind=='object':
             if any(k not in value for k in spec.get('required',[])):raise ValueError('模型返回的结果缺少必填字段')
             props=spec.get('properties',{})
@@ -394,7 +455,9 @@ def model_json(db,prompt,schema,choice=None,timeout=300,check=None):
 
 def pick_keywords(db,day,hot,platform='douyin'):
     s=settings(db)
-    lines='\n'.join(f"{r['rank']}. {r['word']}" for r in hot)
+    related=[r for r in hot_items(db,day,platform=platform) if r.get('related') is True]
+    allowed={r['word'] for r in related}
+    lines='\n'.join(f"{r['rank']}. {r['word']}" for r in related) or '（暂无已确认相关的热点）'
     prompt=f'''你是{platforms.NAMES[platform]}选题助手。只根据下面的材料回答，不要运行任何命令，不要读写文件。
 
 账号领域：{s['field']}
@@ -404,20 +467,26 @@ def pick_keywords(db,day,hot,platform='douyin'):
 
 任务：给出最多 {s['keywords_per_day']} 个用来在当前平台搜索爆款视频的关键词。
 - 优先选热榜里和账号领域相关的话题，把它改写成适合搜索的短词（2–8 个字）。
-- 如果某个热点本身和领域无关，但可以和领域结合（例如热点人物 + 汽车），可以给出结合后的搜索词。
+- 只使用上面已经确认与领域相关的热点；不能把无关热点或人物强行拼接领域词。
 - 实在没有相关的，就给出该领域本周常见的爆款选题词。
 - 参考对标博主的选题风格，围绕账号领域中的具体人群、需求问题与使用场景选词；对标账号名不是固定搜索词，不要照搬其人设，也不要推断其未提供的作品或数据。
 - hot_word 填它对应的热榜原词；不是来自热榜的填空字符串。reason 用一句话说明为什么选它。
 - 不要重复，不要给出敏感时政、灾难事故类的词。'''
     if platform=='youtube':prompt+=f'\nYouTube 只搜索英文内容。把账号领域翻译成英文搜索短语，word 必须用英文，reason 用中文。优先具体车型、年份、测评场景，例如 {now().year} SUV review、EV road test；避免只有 car review 的宽泛词，以及玩具、遥控车、游戏和家庭挑战。'
-    picked=screening_json(db,prompt,'pick.json',platform,'挑词')['keywords']
     words=[]
-    for word in unique_text(s['youtube_fixed_keywords'] if platform=='youtube' else s['fixed_keywords'],limit=s['keywords_per_day'],width=80 if platform=='youtube' else 20):
+    fixed=unique_text(s['youtube_fixed_keywords'] if platform=='youtube' else s['fixed_keywords'],limit=s['keywords_per_day'],width=80 if platform=='youtube' else 20)
+    fixed_limit=max(1,s['keywords_per_day']//2) if related else s['keywords_per_day']
+    for word in fixed[:fixed_limit]:
         words.append({'word':word,'hot_word':'','reason':'设置里的固定关键词'})
+    picked=screening_json(db,prompt,'pick.json',platform,'挑词')['keywords'] if len(words)<s['keywords_per_day'] else []
     for row in picked:
         word=str(row.get('word') or '').strip()[:80 if platform=='youtube' else 20]
+        hot_word=str(row.get('hot_word') or '').strip()[:60]
+        if hot_word and hot_word not in allowed:continue
         if platform=='youtube' and (not re.search('[A-Za-z]',word) or re.search('[\u4e00-\u9fff]',word)):continue
-        if word and all(word!=w['word'] for w in words):words.append({'word':word,'hot_word':str(row.get('hot_word') or '')[:60],'reason':str(row.get('reason') or '')[:200]})
+        if word and all(word!=w['word'] for w in words):words.append({'word':word,'hot_word':hot_word,'reason':str(row.get('reason') or '')[:200]})
+    for word in fixed:
+        if all(word!=w['word'] for w in words):words.append({'word':word,'hot_word':'','reason':'设置里的固定关键词'})
     words=words[:s['keywords_per_day']]
     if not words:raise ValueError('没有生成可用关键词，下一轮会重试')
     db.executemany('insert or ignore into keywords(day,word,hot_word,reason,platform) values(?,?,?,?,?)',[(day,w['word'],w['hot_word'],w['reason'],platform) for w in words])
@@ -480,26 +549,32 @@ def analysis_material(transcript):
     return text,''
 
 
-def analyze(db,row,choice=None):
+def analyze(db,row,choice=None,field=None):
     def num(v):return '未知' if v is None else f'{v:,}'
     platform=row['platform'] if 'platform' in row.keys() else 'douyin'
     transcript,limitation=analysis_material(row['transcript']) if platform=='youtube' else ((row['transcript'] or '').strip()[:12000],'')
     desc=(row['desc'] or '')[:4000] if platform=='youtube' else (row['desc'] or '')
     schema=analysis_schema(row)
-    prompt=ANALYSIS_PROMPT.format(platform=platforms.NAMES[platform],views=num(row['views']) if 'views' in row.keys() else '未知',coins=num(row['coins']) if 'coins' in row.keys() else '未知',formula='点赞÷粉丝' if platform=='douyin' else '播放÷粉丝（YouTube 为订阅）',field=setting(db,'field'),desc=desc or '（无）',author=row['author'] or '未知',followers=num(row['followers']),
+    field=field or setting(db,'field')
+    benchmark=None
+    if platform=='douyin':
+        import focus
+        benchmark=focus.video_benchmark(db,'legacy',row['aweme_id'])
+    ratio=(benchmark or {}).get('ratio') if platform=='douyin' else row['ratio']
+    prompt=ANALYSIS_PROMPT.format(platform=platforms.NAMES[platform],views=num(row['views']) if 'views' in row.keys() else '未知',coins=num(row['coins']) if 'coins' in row.keys() else '未知',formula='点赞÷同作者其他近期作品点赞中位数' if platform=='douyin' else '播放÷粉丝（YouTube 为订阅）',field=field,desc=desc or '（无）',author=row['author'] or '未知',followers=num(row['followers']),
         likes=num(row['likes']),comments=num(row['comments']),favorites=num(row['favorites']),shares=num(row['shares']),
-        ratio=f"{row['ratio']:.1f}" if row['ratio'] is not None else '未知',keyword=row['keyword'] or '',
+        ratio=f"{ratio:.1f}" if ratio is not None else '未知',keyword=row['keyword'] or '',
         source={'aliyun-asr':'阿里云百炼语音识别，可能有错字','whisper':'本地语音识别，可能有错字','none':'没有取到','subtitles':'英文字幕（人工或自动），可能有错字'}.get(row['transcript_source'],'未知'),
         transcript=transcript or '（没有可用逐字稿，仅依据标题和描述）')
     if limitation:prompt+='\n材料限制：'+limitation+' 必须在 gaps 明确说明；证据只引用实际提供的片段，标题和描述也可作为证据。'
     if platform=='youtube':prompt+='\n保持 hook 和所有 evidence 为连续英文原句；hook_translation、evidence_translation 写对应中文意思。其余分析用简体中文。takeaways.application 必须具体说明如何改成适合中文车评账号的场景、口播和实拍素材，不能只翻译原文。'
     return model_json(db,prompt,schema,choice=choice,timeout=480 if platform=='youtube' else 300,
-                      check=lambda result:check_analysis(db,result,transcript,desc,limitation))
+                      check=lambda result:check_analysis(db,result,transcript,desc,limitation,field))
 
 
-def check_analysis(db,result,transcript,desc,limitation=''):
+def check_analysis(db,result,transcript,desc,limitation='',field=None):
     if limitation:result['gaps']=limitation+' '+result['gaps']
-    if result['account_field']!=setting(db,'field'):
+    if result['account_field']!=(field or setting(db,'field')):
         raise ValueError('分析领域与当前设置不一致，请重新拆解')
     # 可验证的原文证据必须存在于实际发送的材料里，不能把生成的话当成证据。
     # 比较时忽略大小写、空白和标点（模型引用时常去掉换行或句末标点），省略号分开的引文逐段核对；
@@ -533,65 +608,86 @@ def dy(action,query='',limit=1,days=7,timeout=None):
 
 
 def search_keyword(db,day,word):
+    import author_baselines
+    import focus
     s=settings(db)
     days=1 if s['recent_days']<=1 else 7 if s['recent_days']<=7 else 182
-    set_account(db,last_search_at=time.time())
+    set_account(db,last_search_at=time.time(),last_read_kind='search')
     response=dy('search',word,30,days)
-    if response.get('ok') and not isinstance(response.get('items'),list):
-        response={'ok':False,'error':{'code':'UPSTREAM_BROKEN'}}
+    if response.get('ok') and (not isinstance(response.get('items'),list) or not response['items']):
+        response={'ok':False,'error':{'code':'NO_PUBLIC_DATA'}}
     if not response.get('ok'):
         code=(response.get('error') or {}).get('code') or 'UPSTREAM_BROKEN'
-        if code=='NO_PUBLIC_DATA':
-            account_ready(db,'小号搜索正常，本次没有公开结果。')
-            db.execute("update keywords set status='empty',searched_at=?,found=0,error=null where day=? and word=? and platform='douyin'",(now().isoformat(timespec='seconds'),day,word));db.commit()
-            return 0
         if code in ('NEED_LOGIN','PLATFORM_BLOCKED','RATE_LIMITED'):
             set_account(db,status=code,blocked_at=time.time(),message=MESSAGES[code])
             notify(MESSAGES[code])
-        db.execute("update keywords set error=? where day=? and word=? and platform='douyin'",(code,day,word));db.commit()
-        log(db,f'搜索「{word}」失败：{MESSAGES.get(code,code)}','warn')
+            db.execute("update keywords set error=? where day=? and word=? and platform='douyin'",(code,day,word))
+        else:
+            # No captured response is not proof that a search has zero results.
+            db.execute("""update keywords set error=?,consecutive_failures=consecutive_failures+1,
+               status=case when consecutive_failures+1>=2 then 'failed' else 'queued' end,
+               searched_at=? where day=? and word=? and platform='douyin'""",
+               (code,now().isoformat(timespec='seconds'),day,word))
+        db.commit()
+        log(db,f'搜索「{word}」未读到可核对结果，保留历史资料。','warn')
         return None
     account_ready(db,'小号搜索正常。')
     moment=now();cutoff=moment-timedelta(days=s['recent_days'])
-    stamp=now().isoformat(timespec='seconds');fresh=[]
+    stamp=moment.isoformat(timespec='seconds');fresh=[];waiting=0
     items={}
     for raw in response['items']:
         item=search_item(raw)
         if item:items[item['aweme_id']]=item
     for item in items.values():
-        ratio=viral_ratio('douyin',item['likes'],None,item['followers'])
+        db.execute("""insert into videos(aweme_id,day,keyword,url,desc,author,followers,likes,views,comments,favorites,shares,published_at,cover,play_url,duration,ratio,status,created_at,updated_at)
+            values(:aweme_id,:day,:keyword,:url,:desc,:author,:followers,:likes,:views,:comments,:favorites,:shares,:published_at,:cover,:play_url,:duration,null,'candidate',:stamp,:stamp)
+            on conflict(aweme_id) do update set followers=coalesce(excluded.followers,videos.followers),
+            likes=coalesce(excluded.likes,videos.likes),views=coalesce(excluded.views,videos.views),
+            comments=coalesce(excluded.comments,videos.comments),favorites=coalesce(excluded.favorites,videos.favorites),
+            shares=coalesce(excluded.shares,videos.shares),cover=coalesce(nullif(excluded.cover,''),videos.cover),
+            desc=coalesce(nullif(videos.desc,''),excluded.desc),author=coalesce(nullif(videos.author,''),excluded.author),
+            published_at=coalesce(nullif(excluded.published_at,''),videos.published_at),duration=coalesce(excluded.duration,videos.duration),
+            play_url=coalesce(nullif(excluded.play_url,''),videos.play_url),updated_at=excluded.updated_at""",
+            dict(item,day=day,keyword=word,stamp=stamp))
+        author_baselines.note_identity(db,item['aweme_id'],item['author_sec_uid'])
+        db.execute('insert or ignore into automatic_search_results values(?,?,?,?)',(item['aweme_id'],day,word,stamp))
+        stored=db.execute('select status,likes,published_at from videos where aweme_id=?',(item['aweme_id'],)).fetchone()
+        if stored['status'] not in ('candidate','baseline_pending'):continue
         recent=False
-        if item['published_at']:
+        if stored['published_at']:
             try:
-                published=datetime.fromisoformat(item['published_at'])
+                published=datetime.fromisoformat(stored['published_at'])
                 if published.tzinfo is None:published=published.replace(tzinfo=CST)
                 recent=cutoff<=published<=moment
-            except ValueError:pass
-        item.update(ratio=ratio,recent=recent)
-        db.execute('''insert into videos(aweme_id,day,keyword,url,desc,author,followers,likes,comments,favorites,shares,published_at,cover,play_url,duration,ratio,status,created_at,updated_at)
-            values(:aweme_id,:day,:keyword,:url,:desc,:author,:followers,:likes,:comments,:favorites,:shares,:published_at,:cover,:play_url,:duration,:ratio,'candidate',:stamp,:stamp)
-            on conflict(aweme_id) do update set followers=excluded.followers,likes=excluded.likes,comments=excluded.comments,favorites=excluded.favorites,
-            shares=excluded.shares,cover=excluded.cover,play_url=excluded.play_url,ratio=excluded.ratio,updated_at=excluded.updated_at''',
-            dict(item,day=day,keyword=word,stamp=stamp))
-        if item['likes'] is not None and item['likes']>=s['min_likes'] and meets_ratio(ratio,s['douyin_min_ratio']) and recent:fresh.append(item)
-    fresh.sort(key=lambda v:(v['ratio'] is not None,v['ratio'] or 0,v['likes']),reverse=True)
-    chosen=[]
-    for item in fresh:
-        old=db.execute('select status from videos where aweme_id=?',(item['aweme_id'],)).fetchone()
-        if old and old['status']!='candidate':continue  # 以前已经拆过的不再重复
-        chosen.append(item['aweme_id'])
-        if len(chosen)>=s['per_keyword']:break
+            except (ValueError,TypeError):pass
+        if not recent or type(stored['likes']) is not int or stored['likes']<s['min_likes']:
+            continue
+        benchmark=focus.video_benchmark(db,'legacy',item['aweme_id'])
+        ratio=(benchmark or {}).get('ratio')
+        if ratio is None:
+            db.execute("update videos set status='baseline_pending',day=?,keyword=?,error='等待作者近期作品，暂不判断爆款' where aweme_id=?",(day,word,item['aweme_id']))
+            author_baselines.enqueue(db,'legacy',item['aweme_id'])
+            waiting+=1
+            continue
+        db.execute("update videos set ratio=?,status='candidate',error='' where aweme_id=?",(ratio,item['aweme_id']))
+        if ratio>=max(1.0,s['douyin_min_ratio']):
+            fresh.append({'aweme_id':item['aweme_id'],'likes':stored['likes'],'ratio':ratio})
+    fresh.sort(key=lambda v:(v['ratio'],v['likes']),reverse=True)
+    chosen=[item['aweme_id'] for item in fresh[:s['per_keyword']]]
     db.executemany("update videos set status='pending',day=?,keyword=? where aweme_id=?",[(day,word,i) for i in chosen])
-    db.execute("update keywords set status=?,searched_at=?,found=?,error=null where day=? and word=? and platform='douyin'",('done' if items else 'empty',stamp,len(chosen),day,word))
+    db.execute("update keywords set status='done',searched_at=?,found=?,error=null,consecutive_failures=0 where day=? and word=? and platform='douyin'",(stamp,len(chosen),day,word))
     db.commit()
-    log(db,f'搜索「{word}」：{len(response["items"])} 条结果，选出 {len(chosen)} 条爆款')
+    log(db,f'搜索「{word}」读到 {len(items)} 条，{len(chosen)} 条达到同作者倍数门槛，{waiting} 条等待作者样本。')
     return len(chosen)
 
 
 def search_item(raw):
     if not isinstance(raw,dict) or not re.fullmatch(r'\d{10,24}',str(raw.get('aweme_id') or '')):return None
     item={k:str(raw.get(k) or '') for k in ('aweme_id','url','desc','author','published_at','cover','play_url')}
-    for k in ('followers','likes','comments','favorites','shares'):
+    import author_baselines
+    uid=raw.get('author_sec_uid')
+    item['author_sec_uid']=uid if author_baselines.valid_uid(uid) else ''
+    for k in ('followers','likes','comments','favorites','shares','views'):
         v=raw.get(k)
         item[k]=v if type(v) is int and 0<=v<=9007199254740991 else None
     duration=raw.get('duration')
@@ -639,7 +735,7 @@ def try_aliyun_asr(path,language):
     except Exception:return ''  # 失败整条回退，不持久化任何上游错误或部分识别结果。
 
 
-def process(db,aweme_id,force=False,provider=None):
+def process(db,aweme_id,force=False,provider=None,field=None):
     row=db.execute('select * from videos where aweme_id=?',(aweme_id,)).fetchone()
     if not row:return False
     if row['status']=='irrelevant':return False
@@ -647,12 +743,23 @@ def process(db,aweme_id,force=False,provider=None):
     if row['status']=='done' and not force:return True
     db.execute("update videos set status='processing',error=null,updated_at=? where aweme_id=?",(now().isoformat(timespec='seconds'),aweme_id));db.commit()
     try:
-        choice=analysis_choice(db,provider)
         if not (row['transcript'] or '').strip():
             text,source=transcribe(row)
             db.execute('update videos set transcript=?,transcript_source=? where aweme_id=?',(text,source,aweme_id));db.commit()
             row=db.execute('select * from videos where aweme_id=?',(aweme_id,)).fetchone()
-        result=validate_result(analyze(db,row,choice=choice),analysis_schema(row))
+        if row['platform']=='douyin':
+            import focus
+            relevance=focus.screen(db,'legacy',aweme_id)
+            if relevance['status']!='related':
+                reason='与当前领域无关，暂不拆解。' if relevance['status']=='irrelevant' else '文字资料不足或领域相关性待确认，暂不拆解。'
+                db.execute("update videos set status='review',error=?,updated_at=? where aweme_id=?",
+                           (reason,now().isoformat(timespec='seconds'),aweme_id));db.commit()
+                return False
+            if field is None:
+                import workbench
+                field=workbench.profile(db,'legacy')['field']
+        choice=analysis_choice(db,provider)
+        result=validate_result(analyze(db,row,choice=choice,field=field),analysis_schema(row))
         tags=unique_text(result['tags'],limit=6)
         stamp=now().isoformat(timespec='seconds');text=json.dumps(result,ensure_ascii=False)
         with db:
@@ -681,14 +788,23 @@ def tick(force=False):
 
 def run_tick(db,force=False):
     """调用方必须持有 tick 锁；界面任务也使用同一把锁，避免共用浏览器资料。"""
+    import latest
+    import video_tools
+    video_tools.recover(db)
+    video_tools.queue_all(db)
+    tool_result=video_tools.run_next(db)
+    if tool_result:return tool_result
+    if latest.enabled(db):
+        return latest.refresh_due(db) or '当前只跟踪博主最新视频；全站搜索已关闭。'
     s=settings(db);day=today();hour=now().hour
     if not force and (not s['auto'] or not s['active_start']<=hour<s['active_end']):return '不在运行时段'
     notes=[]
     # 持锁时没有其他处理者；processing 代表上次进程意外中断。
     db.execute("update videos set status='pending' where status='processing'");db.commit()
+    db.execute("update author_baseline_jobs set status='queued',error='上次读取中断，等待重试。' where status='running'");db.commit()
     processed=0
     if s['douyin_enabled']:
-        try:run_douyin_tick(db,day,s,notes)
+        try:run_douyin_tick(db,day,s,notes,force=force)
         except Exception:
             log(db,'抖音本轮失败，其他平台继续运行','warn');notes.append('抖音本轮失败')
     for platform in ('bilibili','youtube','x'):
@@ -696,23 +812,23 @@ def run_tick(db,force=False):
         try:run_platform_tick(db,day,s,platform,notes)
         except Exception:
             pause_platform(db,platform,'UPSTREAM_BROKEN');notes.append(platforms.NAMES[platform]+'本轮失败')
-    for row in db.execute("select aweme_id,platform from videos where status='pending' order by ratio is null,ratio desc,likes desc").fetchall():
+    for row in db.execute("select aweme_id,platform from videos where status='pending' order by case when platform='douyin' then null else ratio end desc,likes desc").fetchall():
         if not s.get(row['platform']+'_enabled') or platform_paused(db,row['platform']):continue
         if process(db,row['aweme_id']):notes.append('拆完 1 条')
         processed+=1
         if processed>=3:break
     left_kw=db.execute("select platform from keywords where day=? and status='queued'",(day,)).fetchall()
     left_kw=[r for r in left_kw if s.get(r['platform']+'_enabled')]
-    left=[r for r in db.execute("select platform from videos where status in ('pending','processing')") if s.get(r['platform']+'_enabled')]
+    left=[r for r in db.execute("select platform from videos where status in ('pending','processing','baseline_pending')") if s.get(r['platform']+'_enabled')]
     done=db.execute("select count(*) from videos where day=? and status='done'",(day,)).fetchone()[0]
     failed=db.execute("select count(*) from videos where day=? and status='failed'",(day,)).fetchone()[0]
     picked=all(setting(db,'keywords_picked_day' if p=='douyin' else p+'_keywords_picked_day')==day for p in ('douyin','bilibili','youtube') if s[p+'_enabled'])
     if not left_kw and not left and picked and setting(db,'done_notified')!=day:
-        put(db,'done_notified',day);notify(f'今天的爆款整理结束：完成 {done} 条，失败 {failed} 条，打开爆款雷达查看。')
+        put(db,'done_notified',day);notify(f'今天的爆款整理结束：完成 {done} 条，失败 {failed} 条，打开热点雷达查看。')
     return '；'.join(notes) or '没有要做的'
 
 
-def run_douyin_tick(db,day,s,notes):
+def run_douyin_tick(db,day,s,notes,force=False):
     hot=[dict(r) for r in db.execute("select * from hot where day=? and platform='douyin' order by rank",(day,))]
     if not hot:
         try:
@@ -729,24 +845,9 @@ def run_douyin_tick(db,day,s,notes):
             log(db,notes[-1])
         except Exception as error:
             log(db,f'挑词失败：{error}','warn');notes.append('挑词失败，下一轮重试')
-    doc=account(db);gap=s['search_gap_minutes']*60
-    if doc.get('status')=='RATE_LIMITED' and time.time()-(doc.get('blocked_at') or 0)>=24*3600:
-        account_ready(db,'限流暂停期已结束，按原间隔继续搜索。');doc=account(db)
-    blocked=doc.get('status') in ('NEED_LOGIN','PLATFORM_BLOCKED','RATE_LIMITED')
-    pending_kw=db.execute("select word from keywords where day=? and platform='douyin' and status='queued' order by rowid",(day,)).fetchall()
-    if pending_kw and doc.get('status')=='RATE_LIMITED':notes.append('限流暂停 24 小时中')
-    elif pending_kw and not doc['logged_in']:
-        if doc.get('need_login_notified')!=day:
-            notify(MESSAGES['NEED_LOGIN']);set_account(db,need_login_notified=day,status='NEED_LOGIN',message=MESSAGES['NEED_LOGIN'])
-        notes.append('等待扫码登录')
-    elif pending_kw and blocked:
-        notes.append({'NEED_LOGIN':'等待扫码登录','PLATFORM_BLOCKED':'等待本人完成验证','RATE_LIMITED':'限流暂停 24 小时中'}[doc['status']])
-    elif pending_kw:
-        elapsed=time.time()-(doc.get('last_search_at') or 0)
-        if elapsed>=gap:
-            found=search_keyword(db,day,pending_kw[0]['word'])
-            notes.append(f'搜索「{pending_kw[0]["word"]}」' + ('失败' if found is None else f'选出 {found} 条'))
-        else:notes.append(f'距离下次搜索还需约 {int((gap-elapsed+59)//60)} 分钟')
+    import author_baselines
+    result=author_baselines.read_next(db,force=force)
+    if result:notes.append(result)
 
 
 def platform_state(db,platform):

@@ -1,0 +1,44 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["conclusion", "pain_points", "topics"],
+  "properties": {
+    "conclusion": { "type": "string" },
+    "pain_points": {
+      "type": "array",
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["topic", "kind", "want", "quote"],
+        "properties": {
+          "topic": { "type": "string" },
+          "kind": { "type": "string" },
+          "want": { "type": "string" },
+          "quote": { "type": "string" }
+        }
+      }
+    },
+    "topics": {
+      "type": "array",
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title", "pain_point", "quote", "opening", "angle", "outline"],
+        "properties": {
+          "title": { "type": "string" },
+          "pain_point": { "type": "string" },
+          "quote": { "type": "string" },
+          "opening": { "type": "string" },
+          "angle": { "type": "string" },
+          "outline": {
+            "type": "array",
+            "maxItems": 5,
+            "items": { "type": "string" }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["summary", "clusters", "fresh", "audience_focus", "audience_questions", "suggestions"],
+  "properties": {
+    "summary": {"type": "string", "minLength": 1, "maxLength": 600},
+    "clusters": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "what", "video_indices"],
+        "properties": {
+          "name": {"type": "string", "minLength": 1, "maxLength": 40},
+          "what": {"type": "string", "minLength": 1, "maxLength": 240},
+          "video_indices": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 40,
+            "items": {"type": "integer", "minimum": 1}
+          }
+        }
+      }
+    },
+    "fresh": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["topic", "why", "video_indices", "is_new"],
+        "properties": {
+          "topic": {"type": "string", "minLength": 1, "maxLength": 60},
+          "why": {"type": "string", "minLength": 1, "maxLength": 260},
+          "video_indices": {
+            "type": "array",
+            "minItems": 0,
+            "maxItems": 10,
+            "items": {"type": "integer", "minimum": 1}
+          },
+          "is_new": {"type": "boolean"}
+        }
+      }
+    },
+    "audience_focus": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 6,
+      "items": {"type": "string", "minLength": 1, "maxLength": 160}
+    },
+    "audience_questions": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 6,
+      "items": {"type": "string", "minLength": 1, "maxLength": 160}
+    },
+    "suggestions": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title", "opening", "angle", "why_now", "why_you"],
+        "properties": {
+          "title": {"type": "string", "minLength": 1, "maxLength": 100},
+          "opening": {"type": "string", "minLength": 1, "maxLength": 220},
+          "angle": {"type": "string", "minLength": 1, "maxLength": 240},
+          "why_now": {"type": "string", "minLength": 1, "maxLength": 200},
+          "why_you": {"type": "string", "minLength": 1, "maxLength": 200}
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,40 @@
+[
+  {
+    "name": "MediaCrawler",
+    "repository": "https://github.com/NanmiCoder/MediaCrawler",
+    "commit": "09ed1ec62d885dab422a53de999f52ac0bd4966b",
+    "last_commit_at": "2026-11-16T23:19:41-08:00",
+    "license": "NON-COMMERCIAL LEARNING LICENSE 1.1",
+    "source_downloaded": true,
+    "verified_on": "2026-11-21",
+    "upstream_latest_commit": "94e233e5021686eacc219592efe812d5e855a95a",
+    "upstream_latest_commit_at": "2026-11-21T11:30:37Z",
+    "version_policy": "保留已验证运行版本；上游最新提交仅记录，不自动升级依赖。"
+  },
+  {
+    "name": "whisper",
+    "repository": "https://github.com/openai/whisper",
+    "commit": "31243bad24cc746f07d4c8bfdd2d974872cb1803",
+    "last_commit_at": "2025-06-25T18:00:48-07:00",
+    "license": "MIT",
+    "source_downloaded": true,
+    "verified_on": "2026-11-21",
+    "upstream_latest_commit": "86098128c0b4f24f0e2aa2994de830614b474227",
+    "upstream_latest_commit_at": "2026-08-31T17:19:19Z",
+    "version_policy": "保留已验证运行版本；上游最新提交仅记录，不自动升级依赖。"
+  },
+  {
+    "name": "ShareXtract",
+    "repository": "https://github.com/wuaishare/sharextract",
+    "release": "v0.23.4",
+    "published_at": "2026-09-09T08:20:56Z",
+    "wheel_sha256": "3d5c35b1647b4f1842fda67fb98b850c9f10b840391affa358cd97b2f4e0839b",
+    "license": "Apache-2.0",
+    "skill_path": "references/sharextract/SKILL.md",
+    "verified_on": "2026-11-21",
+    "upstream_latest_commit": "9934bdd16f2804c3ee956569138f81313d01c8a5",
+    "upstream_latest_commit_at": "2026-09-09T08:59:19Z",
+    "version_policy": "保留已验证运行版本；上游最新提交仅记录，不自动升级依赖。",
+    "skill_downloaded_from_commit": "9934bdd16f2804c3ee956569138f81313d01c8a5"
+  }
+]

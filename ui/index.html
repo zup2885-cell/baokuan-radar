@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>爆款雷达</title>
+<title>热点雷达</title>
 <style>
 
 :root{--bg:#f4f2ec;--card:#fffdf8;--ink:#211d18;--muted:#6f665b;--faint:#a39a8e;--line:#e3ddd2;--accent:#b8432a;--accent-bg:#f7e3dc;--warm:#9a6a1f;--warm-bg:#f6ecd6;--ok:#3d6b3a;--ok-bg:#e3efdc;color-scheme:light}
@@ -187,13 +187,20 @@ html[data-radar-static] .badge{max-width:100%;white-space:normal;overflow-wrap:a
 @container(max-width:420px){.detail-head{grid-template-columns:96px minmax(0,1fr);column-gap:16px}.detail-cover{width:96px;height:128px}.detail h2{font-size:20px}.grid2{grid-template-columns:1fr}.reading-card{padding:16px}.detail-tabs{gap:4px 12px}.detail-tabs button{font-size:13px}}
 @media(max-width:1100px){.hotrow{grid-template-columns:32px minmax(0,1fr) 90px 140px 80px;gap:12px}.settings-grid{grid-template-columns:1fr;max-width:760px}}
 @media(max-width:899px){.app{height:auto;min-height:100vh;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}nav{flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px;border-right:0;border-bottom:1px solid var(--line);padding:12px 16px}.brand{padding:0 14px 0 0}.status{display:none}nav a{padding:8px 10px}main{overflow:visible}header.bar{padding:24px 20px 18px;flex-wrap:wrap;gap:14px}.keyword-bar{padding:0 20px 18px;flex-wrap:wrap;gap:8px}.chips{padding-inline:20px}.split{grid-template-columns:minmax(0,1fr);flex:none}.list{max-height:360px;padding:16px 20px}.item{grid-template-columns:72px minmax(0,1fr)}.detail{overflow:visible;border-left:0;border-top:1px solid var(--line);padding:24px 20px 40px}.settings,.hot-content{overflow:visible;padding-inline:20px}.hot-notice{padding-inline:20px}.search-control{width:100%;max-width:100%}.grid2{gap:16px}.hotrow{grid-template-columns:28px minmax(0,1fr) 80px;gap:8px 12px}.hot-word{grid-column:2;grid-row:1}.hot-track{grid-column:2;grid-row:2}.hot-flags{grid-column:2;grid-row:3}.hot-value{grid-column:3;grid-row:1/4}.hotrow .n{grid-column:1;grid-row:1}.hotrow.head{display:none}}
+/* Match the main workspace while preserving existing controls and information. */
+:root{--bg:#eff2f7;--card:#fff;--ink:#111a2b;--muted:#536276;--faint:#8290a3;--line:#d8dfe9;--accent:#2867d5;--accent-bg:#edf4ff;--warm:#95641e;--warm-bg:#fff4de;--ok:#28734a;--ok-bg:#e0f4e9}
+.brand{font:600 19px "PingFang SC","Hiragino Sans GB",sans-serif;letter-spacing:0}.brand i{border-radius:6px}
+header.bar h1{font:600 24px/1.4 "PingFang SC","Hiragino Sans GB",sans-serif;letter-spacing:0}
+nav a.on{background:#e1e8f1}.dot.bad{background:#a9323d}.chip.err{background:#fff1f1}.chip.err small{color:#a9323d}
+button.primary:hover{background:#1f55b3;border-color:#1f55b3}
 </style>
 </head>
 <body>
 <aside class="demo-banner" id="demoBanner" aria-label="演示版说明" hidden></aside>
 <div class="app">
   <nav aria-label="主导航">
-    <div class="brand"><i>爆</i>爆款雷达</div>
+    <div class="brand"><i>热</i>热点雷达</div>
+    <a href="/" data-local-only>选题工作台</a>
     <a role="button" tabindex="0" data-view="workflow">工作流程</a>
     <a role="button" tabindex="0" data-view="today" class="on">今日爆款 <b id="nToday"></b></a>
     <a role="button" tabindex="0" data-view="hot">热榜</a>
@@ -208,12 +215,12 @@ const STATIC=window.RADAR_STATIC===true;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>n==null?'—':n>=10000?(n/10000).toFixed(n>=100000?0:1)+' 万':n.toLocaleString();
-let S=null,view=STATIC?'workflow':'today',renderedView=null,day=null,items=[],current=null,libQ='',libTag='',timer=null,followToday=true,pageVersion=0,listVersion=0,detailVersion=0,stateVersion=0,hotVersion=0,hotFilter='',refreshing=false,shownJobResult='';
+let S=null,view=STATIC?'workflow':(typeof location!=='undefined'&&(/[?&]view=(settings|library)(?:&|$)/.exec(location.search)||[])[1]||'today'),renderedView=null,day=null,items=[],current=null,libQ='',libTag='',timer=null,followToday=true,pageVersion=0,listVersion=0,detailVersion=0,stateVersion=0,hotVersion=0,hotFilter='',refreshing=false,shownJobResult='';
 const PLATFORM_NAMES={douyin:'抖音',bilibili:'B站',youtube:'YouTube',x:'X'};
 const platformFilter={today:'',library:'',hot:''};
 const analysisSelections={};
 const platformOf=v=>v.platform||'douyin';
-const formula=v=>platformOf(v)==='douyin'?'点赞 ÷ 粉丝':platformOf(v)==='youtube'?'播放 ÷ 订阅':'播放 ÷ 粉丝';
+const formula=v=>platformOf(v)==='douyin'?'点赞 ÷ 同博主其他作品点赞中位数':platformOf(v)==='youtube'?'播放 ÷ 订阅':'播放 ÷ 粉丝';
 const platformBadge=v=>`<span class="badge plain">${esc(PLATFORM_NAMES[platformOf(v)]||'未知平台')}</span>`;
 function platformHTML(hot=false){return `<div class="chips" id="platformFilters" role="group" aria-label="平台筛选">${[['','全部'],...Object.entries(PLATFORM_NAMES).filter(([p])=>hot||p!=='x')].map(([p,n])=>`<button class="chip pick ${platformFilter[view]===p?'on':''}" data-platform="${p}" aria-pressed="${platformFilter[view]===p}">${n}</button>`).join('')}</div>`}
 function bindPlatforms(){const box=$('#platformFilters');if(!box)return;box.querySelectorAll('button').forEach(b=>b.onclick=async()=>{platformFilter[view]=b.dataset.platform;current=null;if(view==='hot')await renderHot();else {box.querySelectorAll('button').forEach(button=>{const on=button.dataset.platform===platformFilter[view];button.classList.toggle('on',on);button.setAttribute('aria-pressed',String(on))});if(view==='today')updateTodayMeta();if(view==='library')await updateTags();await loadList()}})}
@@ -244,7 +251,7 @@ async function staticAPI(path,body){
   }
   throw new Error('演示版不支持这个操作');
 }
-async function api(path,body){if(STATIC)return staticAPI(path,body);let r;try{r=await fetch(path,body!==undefined?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})}catch(e){throw new Error('无法连接本机服务，请重新打开爆款雷达')}let j;try{j=await r.json()}catch(e){throw new Error('本机服务返回内容不正确，请检查后台日志')}if(!r.ok)throw new Error(j.error||'请求失败');return j}
+async function api(path,body){if(STATIC)return staticAPI(path,body);let r;try{r=await fetch(path,body!==undefined?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})}catch(e){throw new Error('无法连接本机服务，请重新打开热点雷达')}let j;try{j=await r.json()}catch(e){throw new Error('本机服务返回内容不正确，请检查后台日志')}if(!r.ok)throw new Error(j.error||'请求失败');return j}
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
 window.addEventListener('unhandledrejection',e=>{e.preventDefault();toast(e.reason?.message||'操作失败，请稍后再试')});
 const ACC={ready:['ok','小号搜索正常'],NEED_LOGIN:['bad','需要扫码登录小号'],PLATFORM_BLOCKED:['bad','抖音要求验证'],RATE_LIMITED:['warn','暂时限流']};
@@ -296,7 +303,7 @@ function renderWorkflow(){
   const s=S?.settings||{};
   const count=n=>Number(n).toLocaleString('zh-CN');
   const days=STATIC?'只保留最近 N 天发布的视频，代码默认 N = 7，本机可设为 30 天。':`本机当前只保留最近 ${esc(s.recent_days??7)} 天发布的视频，代码默认 7 天，可在「设置」改为 30 天。`;
-  const thresholds=STATIC?'B站、YouTube 默认：播放量 ≥ 5 万，且播放 ÷ 粉丝或订阅 ≥ 2。抖音看点赞 ÷ 粉丝，默认点赞 ≥ 1 万，倍数不限；门槛可在本机修改。':`B站：播放量 ≥ ${count(s.bilibili_min_views??50000)}，${s.bilibili_min_ratio===0?'倍数不限':`且播放 ÷ 粉丝 ≥ ${esc(s.bilibili_min_ratio??2)}`}；YouTube：播放量 ≥ ${count(s.youtube_min_views??50000)}，${s.youtube_min_ratio===0?'倍数不限':`且播放 ÷ 订阅 ≥ ${esc(s.youtube_min_ratio??2)}`}。抖音：点赞 ≥ ${count(s.min_likes??10000)}，${s.douyin_min_ratio?'且点赞 ÷ 粉丝 ≥ '+esc(s.douyin_min_ratio):'点赞 ÷ 粉丝的倍数不限'}；以上以本机「设置」为准。`;
+  const thresholds=STATIC?'抖音倍数按同博主其他作品的点赞中位数计算；样本不足时不计算。':`抖音：点赞 ≥ ${count(s.min_likes??10000)}，${s.douyin_min_ratio?'且同博主点赞中位数的倍数 ≥ '+esc(s.douyin_min_ratio):'倍数不限'}。至少需要 5 条同博主其他作品才能计算倍数。`;
   const steps=[
     ['抓热榜','按开启的平台抓取抖音、B站、YouTube 热榜和 X 趋势。YouTube 热榜需密钥；X 来自第三方美国趋势，每天最多取一次，只看趋势。'],
     ['按赛道分热榜','AI 给热词分赛道，再判断和账号领域有没有自然的结合点。热榜可按赛道或「和我相关」查看，分类失败会在后续轮次重试。'],
@@ -525,7 +532,7 @@ function renderSettings(){
       <div class="grid2">${['bilibili','youtube'].map(p=>`<div><label for="gap-${p}">${PLATFORM_NAMES[p]} 搜索间隔（分钟）</label><input id="gap-${p}" type="number" min="20" max="1440" value="${s[p+'_search_gap_minutes']??30}"></div><div><label for="min-${p}">${PLATFORM_NAMES[p]} 最低播放</label><input id="min-${p}" type="number" min="0" max="1000000000" value="${s[p+'_min_views']??50000}"></div><div><label for="ratio-${p}">${PLATFORM_NAMES[p]} 最低爆款倍数（0 不限）</label><input id="ratio-${p}" type="number" min="0" max="1000000" step="0.1" value="${s[p+'_min_ratio']??2}"></div>`).join('')}</div>
       <label for="ytLimit">YouTube 每天 API 搜索上限（失败也计次）</label><input id="ytLimit" type="number" min="1" max="50" value="${s.youtube_searches_per_day??10}">
       <label for="ytCategory">YouTube 美国热榜</label><select id="ytCategory"><option value="" ${s.youtube_hot_category?'':'selected'}>总榜</option><option value="2" ${s.youtube_hot_category==='2'?'selected':''}>汽车（分类 2）</option></select>
-      <p class="hint">未配置 YouTube 密钥时只用公开英文关键词搜索，不显示 YouTube 热榜。密钥由 macOS 钥匙串 youtube-api 服务读取，页面只显示状态。B站与 YouTube 倍数 = 播放 ÷ 粉丝或订阅；抖音 = 点赞 ÷ 粉丝。公开计数不代表传播原因。</p>
+      <p class="hint">抖音倍数 = 本条点赞 ÷ 同博主其他近期作品的点赞中位数。样本不足或中位数为零时不计算。公开计数不代表传播原因。</p>
     </div>
     <div class="card"><h3>语音识别与模型设置</h3>
       <p class="hint" id="aliyunKeyStatus">${S.aliyun_key_configured?'阿里云百炼：已配置':'未配置阿里云百炼'}</p>
@@ -544,7 +551,7 @@ function renderSettings(){
   $('#saveSet').onclick=async()=>{try{await api('/api/settings',{screening_provider:$('#screeningProvider').value,analysis_provider:$('#analysisProvider').value,qwen_model:$('#qwenModel').value,douyin_min_ratio:$('#ratio-douyin').value,field:$('#field').value,fixed_keywords:$('#fixed').value.split(/[,，、]+/),...('benchmark_creators' in s?{benchmark_creators:parseBenchmarkCreators($('#benchmarks').value)}:{}),keywords_per_day:$('#kpd').value,per_keyword:$('#pk').value,min_likes:$('#ml').value,recent_days:$('#rd').value,auto:$('#auto').checked,active_start:$('#as').value,active_end:$('#ae').value,search_gap_minutes:$('#gap').value,...Object.fromEntries(Object.keys(PLATFORM_NAMES).map(p=>[p+'_enabled',$('#enable-'+p).checked])),...Object.fromEntries(['bilibili','youtube'].flatMap(p=>[[p+'_search_gap_minutes',$('#gap-'+p).value],[p+'_min_views',$('#min-'+p).value],[p+'_min_ratio',$('#ratio-'+p).value]])),youtube_fixed_keywords:$('#english').value.split(/[,，、]+/),youtube_searches_per_day:$('#ytLimit').value,youtube_hot_category:$('#ytCategory').value});toast('设置已保存');await loadState();if(view==='settings')renderSettings()}catch(e){toast(e.message)}};
   updateSettingsStatus();
 }
-document.querySelectorAll('nav a').forEach(a=>{a.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();a.onclick()}};a.onclick=async()=>{if(STATIC&&a.dataset.view==='settings')return;const page=++pageVersion;view=a.dataset.view;current=null;await loadState();if(page!==pageVersion)return;await render();if(page===pageVersion&&(view==='today'||view==='library'))await loadList()}});
+document.querySelectorAll('nav a').forEach(a=>{if(!a.dataset.view)return;a.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();a.onclick()}};a.onclick=async()=>{if(STATIC&&a.dataset.view==='settings')return;const page=++pageVersion;view=a.dataset.view;current=null;await loadState();if(page!==pageVersion)return;await render();if(page===pageVersion&&(view==='today'||view==='library'))await loadList()}});
 loadState().then(async()=>{if(pageVersion)return;await render();if(!pageVersion&&(view==='today'||view==='library'))await loadList()}).catch(e=>{$('#main').innerHTML='<div class="empty-state">'+(STATIC?'演示快照加载失败：':'服务没有连上：')+esc(e.message)+'</div>';scheduleRefresh()});
 </script>
 </body>

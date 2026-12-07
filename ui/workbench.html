@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>热点雷达 · 选题工作台</title>
+  <link rel="stylesheet" href="/workbench.css?v=2.8.1">
+  <script src="/reference-pages.js?v=2.8.1" defer></script>
+  <script src="/workbench.js?v=2.8.1" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="/" aria-label="热点雷达首页"><svg width="27" height="27" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="11"/><circle cx="14" cy="14" r="6"/><path d="M14 14 23 5M14 2v3M2 14h3M14 23v3M23 14h3"/><circle class="signal" cx="18" cy="10" r="2"/></svg><span>热点雷达</span></a>
+      <div class="workspace-name" id="workspaceName">读取创作方向…</div>
+      <nav aria-label="工作台导航"><button data-view="references" class="nav-item"><span class="nav-label"><span class="ic"><svg viewBox="0 0 14 14"><rect x="6" y="1" width="2" height="1" fill="currentColor"/><rect x="4" y="2" width="6" height="2" fill="currentColor"/><rect x="2" y="4" width="10" height="2" fill="currentColor"/><rect x="3" y="6" width="8" height="7" fill="currentColor"/><rect x="6" y="9" width="2" height="4" fill="var(--slot)"/></svg></span>寻找爆款</span></button><button data-view="hotspots" class="nav-item"><span class="nav-label"><span class="ic"><svg viewBox="0 0 14 14"><rect x="1" y="2" width="3" height="5" fill="currentColor"/><rect x="10" y="2" width="3" height="5" fill="currentColor"/><rect x="3" y="3" width="8" height="8" fill="currentColor"/><rect x="5" y="6" width="1" height="1" fill="var(--slot)"/><rect x="8" y="6" width="1" height="1" fill="var(--slot)"/><rect x="6" y="8" width="2" height="1" fill="var(--slot)"/><rect x="5" y="11" width="4" height="1" fill="currentColor"/></svg></span>热点</span></button><button data-view="topics" class="nav-item"><span class="nav-label"><span class="ic"><svg viewBox="0 0 14 14"><rect x="4" y="1" width="2" height="1" fill="#FF5C7A"/><rect x="3" y="2" width="4" height="1" fill="#FF5C7A"/><rect x="3" y="3" width="4" height="4" fill="currentColor"/><rect x="1" y="4" width="2" height="1" fill="#F5A623"/><rect x="4" y="4" width="1" height="1" fill="var(--slot)"/><rect x="3" y="7" width="9" height="4" fill="currentColor"/><rect x="10" y="5" width="2" height="2" fill="currentColor"/><rect x="5" y="11" width="1" height="2" fill="#F5A623"/><rect x="8" y="11" width="1" height="2" fill="#F5A623"/></svg></span>我的选题</span></button><button data-view="comparisons" class="nav-item"><span class="nav-label"><span class="ic"><svg viewBox="0 0 14 14"><rect x="0" y="5" width="5" height="2" fill="currentColor"/><rect x="9" y="5" width="5" height="2" fill="currentColor"/><rect x="1" y="4" width="3" height="1" fill="currentColor"/><rect x="10" y="4" width="3" height="1" fill="currentColor"/><rect x="5" y="3" width="4" height="7" fill="currentColor"/><rect x="6" y="1" width="3" height="2" fill="#fff"/><rect x="9" y="2" width="1" height="1" fill="#F5A623"/><rect x="5" y="10" width="1" height="2" fill="currentColor"/><rect x="8" y="10" width="1" height="2" fill="currentColor"/></svg></span>对照拆解</span></button><span id="topicCount" hidden></span></nav>
+      <div class="sidebar-bottom">
+        <details class="sidebar-more"><summary>更多设置</summary>
+          <button type="button" class="more-item" data-view="profile">创作方向</button>
+          <button type="button" class="more-item" id="qoviaSettings">播放数据服务（Qovia）</button>
+        </details>
+        <div class="account-line" id="accountLine">检查连接…</div>
+        <div class="version">选题工作台 2.8.1 · 本机保存</div>
+      </div>
+    </aside>
+    <main>
+      <header class="page-header"><div><h1 id="pageTitle">参考视频</h1><p id="pageDescription">先找适合你的参考，再决定下一条拍什么。</p></div><div id="headerActions"></div></header>
+      <div class="job-status" id="jobStatus" role="status" hidden></div>
+      <div class="page-error" id="pageError" role="alert" hidden></div>
+      <section id="content" aria-label="选题工作台内容"><div class="empty">正在读取本机资料…</div></section>
+    </main>
+  </div>
+  <dialog id="importDialog" aria-labelledby="importTitle">
+    <form id="importForm">
+      <div class="section-heading"><h2 id="importTitle">添加抖音参考</h2><button type="button" id="closeImport" aria-label="关闭添加参考">×</button></div>
+      <p class="muted">保存作品完整链接和原题。之后可读取公开信息、转写，或粘贴已有逐字稿。</p>
+      <label for="importUrl">作品完整链接</label><input id="importUrl" type="url" required placeholder="https://www.douyin.com/video/…">
+      <label for="importVideoTitle">原视频标题</label><textarea id="importVideoTitle" rows="3" maxlength="5000" required></textarea>
+      <p id="importError" class="error-text" role="alert"></p>
+      <div class="actions end"><button type="submit" class="primary">保存参考</button></div>
+    </form>
+  </dialog>
+  <dialog id="qoviaDialog" aria-labelledby="qoviaTitle">
+    <form id="qoviaForm">
+      <div class="section-heading"><h2 id="qoviaTitle">播放数据服务（Qovia）</h2><button type="button" id="closeQovia" aria-label="关闭">×</button></div>
+      <p class="muted">连接后，可读取视频的播放量、完播率、评论和字幕。密钥保存在这台 Mac 的钥匙串。</p>
+      <p class="notice">按当前标价，读取一条视频的资料最多约 0.0222 美元。字幕未取得时可能尝试其他语音识别，费用另计。未返回的数据会留空。</p>
+      <p id="qoviaState" class="meta">正在检查连接…</p>
+      <label for="qoviaShared">Qovia 密钥</label><input id="qoviaShared" type="password" autocomplete="off" placeholder="填写同时有作品和星图权限的密钥">
+      <details><summary>使用两个不同的密钥</summary>
+        <label for="qoviaDouyin">作品数据密钥</label><input id="qoviaDouyin" type="password" autocomplete="off" placeholder="没有改动可留空">
+        <label for="qoviaXingtu">星图数据密钥</label><input id="qoviaXingtu" type="password" autocomplete="off" placeholder="没有改动可留空">
+      </details>
+      <p id="qoviaError" class="error-text" role="alert"></p>
+      <div class="actions end"><button type="submit" class="primary">保存到本机</button></div>
+    </form>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>

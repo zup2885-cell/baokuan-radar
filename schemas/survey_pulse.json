@@ -1,0 +1,50 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["summary", "hot_topics", "shifts", "ideas"],
+  "properties": {
+    "summary": {"type": "string", "minLength": 1, "maxLength": 600},
+    "hot_topics": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["topic", "why", "item_indices"],
+        "properties": {
+          "topic": {"type": "string", "minLength": 1, "maxLength": 60},
+          "why": {"type": "string", "minLength": 1, "maxLength": 240},
+          "item_indices": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 12,
+            "items": {"type": "integer", "minimum": 1}
+          }
+        }
+      }
+    },
+    "shifts": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 5,
+      "items": {"type": "string", "minLength": 1, "maxLength": 160}
+    },
+    "ideas": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title", "opening", "angle", "why"],
+        "properties": {
+          "title": {"type": "string", "minLength": 1, "maxLength": 100},
+          "opening": {"type": "string", "minLength": 1, "maxLength": 220},
+          "angle": {"type": "string", "minLength": 1, "maxLength": 240},
+          "why": {"type": "string", "minLength": 1, "maxLength": 200}
+        }
+      }
+    }
+  }
+}

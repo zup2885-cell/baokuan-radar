@@ -1,0 +1,50 @@
+{
+  "whisper": "合成中文语音实际转写成功，已输出 TXT、JSON、SRT、VTT、TSV",
+  "sharextract": "离线 adapter health 已运行；真实抖音请求被本机 DNS 198.18.x.x 的非公网目标检查阻止，未绕过",
+  "mediacrawler": "源码已下载；非商业许可证限制，未用于日常商业采集",
+  "radar": "实际读取一条已保存参考，含已有指标、逐字稿与评论",
+  "scope": "安装与适配验收；不是三引擎在线采集全部通过",
+  "repair_2026_11_19": {
+    "mediacrawler_dependencies": "独立 .venv 已安装；上游 main.py --help 实际通过",
+    "chromium": "Playwright Chromium、FFmpeg、headless shell 下载完成；doctor 检查 ready=true；没有以浏览器启动自检代替平台采集",
+    "orchestration": "已接通指定作品采集、媒体下载、自动进入 Whisper；7 项行为测试通过，其中转写连接使用测试替身，不是真实平台端到端结果",
+    "preservation": "重复运行创建新 run 目录，保留既有 bundle 和修正稿；空数据和空转写不能视为成功",
+    "sharextract_live": "原抖音分享链接实际执行后仍被 198.18.4.42 非公网地址检查拦截；未关闭检查或修改用户网络",
+    "whisper_current_task": "已有模型与运行环境；本任务尚未取得原视频，因此尚无本任务真实逐字稿",
+    "platform_collection": "尚未启动，等待确定本次是否为非商业学习；之后仍可能需要本人扫码或完成平台验证"
+  },
+  "recheck_2026_11_21": {
+    "structure": "validate_skill_project.py 通过；README.md 与 .gitignore 产生两个目录提醒，无错误",
+    "source": "GitHub 三个原作者仓库已复核；ShareXtract 从 9934bdd16f2804c3ee956569138f81313d01c8a5 重新下载，包内6个文件逐字节一致；MediaCrawler/Whisper 复用已下载且固定版本的源码",
+    "installation": "规范公共入口及已安装 Claude Code 入口均链接到 GitHub skills 源目录；冗余 Codex 专属链接已清理，状态检查通过",
+    "pipeline_regression": {
+      "passed": 7,
+      "failed": 0,
+      "scope": "编排、输入边界、空结果识别与旧材料保留；部分测试使用替身，不等于真实平台采集"
+    },
+    "mediacrawler": "独立环境 main.py --help 返回0；依赖、浏览器与模型自检正常；本轮未运行平台采集",
+    "sharextract_health": {
+      "total": 33,
+      "healthy": 32,
+      "optional_unavailable": 1,
+      "scope": "离线确定性检查，不等于线上33个平台可用"
+    },
+    "sharextract_live": "真实公开 GitHub README 请求失败：Non-public destination is blocked: 198.18.3.227；未绕过",
+    "whisper_smoke": {
+      "input": "6.28秒合成中文测试音频",
+      "model": "base",
+      "status": "obtained",
+      "formats": [
+        "txt",
+        "json",
+        "srt",
+        "vtt",
+        "tsv"
+      ],
+      "scope": "本地真实推理；不是任意视频转写准确率验收"
+    },
+    "automatic_trigger": "description 与 allow_implicit_invocation=true 已配置；后续说“帮我拆解视频”可触发，尚未验证新会话中的自动选择",
+    "highest_skill_evaluation_level": 1,
+    "level_boundary": "结构校验通过，并有独立组件实测与脚本回归；未做真实平台视频完整拆解、盲测或 npx 安装验收"
+  }
+}
